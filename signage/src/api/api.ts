@@ -45,9 +45,10 @@ export type NewsAsset = NewsResponse["assets"][number];
 /*  バックエンドからニュース（広報アセット）の一覧を取得する
     /signage/assets は x-api-key が要るので、VITE_SIGNAGE_API_KEY を付ける
 */
-export async function getNews(): Promise<NewsResponse> {
+export async function getNews(signal?: AbortSignal): Promise<NewsResponse> {
 	const response = await client.signage.assets.$get(undefined, {
 		headers: { "x-api-key": import.meta.env.VITE_SIGNAGE_API_KEY },
+		init: { signal },
 	});
 
 	if (!response.ok) {

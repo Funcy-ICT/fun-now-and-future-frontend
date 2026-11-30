@@ -1,10 +1,13 @@
 import styles from "./News.module.css";
 import { useEffect, useState } from "react";
-import { IconEdit, IconSpeakerphone } from "@tabler/icons-react";
+import newsIcon from "../../assets/figma/news.svg";
+import newsQr from "../../assets/figma/news-qr.png";
 import { getNews, type NewsAsset } from "../../api/api";
 
 const FETCH_INTERVAL_MS = 5 * 60 * 1000;
 const SLIDE_INTERVAL_MS = 10 * 1000;
+// Figmaの既存QRコードに設定されているリンク先。
+const NEWS_URL = "https://www.fun.ac.jp/";
 
 function TopicMedia({ item }: { item: NewsAsset }) {
   const { url, contentType } = item.media;
@@ -20,21 +23,30 @@ function TopicMedia({ item }: { item: NewsAsset }) {
 function News() {
   const [news, setNews] = useState<NewsAsset[]>([]);
   const [index, setIndex] = useState(0);
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
 
   useEffect(() => {
+    const controller = new AbortController();
     const fetchNews = () => {
-      getNews()
+      getNews(controller.signal)
         .then((response) => {
+          if (controller.signal.aborted) return;
           setNews(response.assets);
+          setStatus("ready");
         })
         .catch((error) => {
+          if (controller.signal.aborted) return;
           console.error("ニュースの取得に失敗しました", error);
+          setStatus("error");
         });
     };
 
     fetchNews();
     const intervalId = setInterval(fetchNews, FETCH_INTERVAL_MS);
-    return () => clearInterval(intervalId);
+    return () => {
+      clearInterval(intervalId);
+      controller.abort();
+    };
   }, []);
 
   useEffect(() => {
@@ -49,9 +61,9 @@ function News() {
 
   return (
     <div className={styles.news}>
-      <section className={styles.topics}>
-        <h2 className={styles.heading}>
-          <IconSpeakerphone className={styles.headingIcon} stroke={2.4} aria-hidden="true" />
+      <section className={styles.topics} aria-labelledby="news-heading">
+        <h2 id="news-heading" className={styles.heading}>
+          <img className={styles.headingIcon} src={newsIcon} alt="" />
           学内トピックス
         </h2>
 
@@ -67,26 +79,32 @@ function News() {
             </div>
           </article>
         ) : (
-          <p className={styles.empty}>現在お知らせはありません</p>
+          <p className={styles.empty} role="status">
+            {status === "loading"
+              ? "ニュースを読み込んでいます"
+              : status === "error"
+                ? "ニュースを取得できません"
+                : "現在お知らせはありません"}
+          </p>
         )}
       </section>
 
-      <section className={styles.recruit}>
+      <section className={styles.recruit} aria-labelledby="news-details-heading">
         <div className={styles.recruitText}>
-          <h2 className={styles.heading}>
-            <IconEdit className={styles.headingIcon} stroke={2.4} aria-hidden="true" />
-            ニュースを募集しています！
+          <h2 id="news-details-heading" className={styles.recruitHeading}>
+            <a href={NEWS_URL} target="_blank" rel="noopener noreferrer">
+              ニュースを詳しくみる →
+            </a>
           </h2>
           <p className={styles.recruitBody}>
-            サークル・イベント・プロジェクトなどの
+            サークル・イベント・プロジェクトの
             <br />
-            情報を投稿しよう！
+            活動を、学内に届けよう。
           </p>
         </div>
-        {/* 投稿フォームのURLが決まったらQRコード画像に差し替える */}
-        <div className={styles.qr} aria-hidden="true">
-          QR
-        </div>
+        <a className={styles.qrLink} href={NEWS_URL} target="_blank" rel="noopener noreferrer">
+          <img className={styles.qr} src={newsQr} alt="公立はこだて未来大学のウェブサイトを開くQRコード" />
+        </a>
       </section>
     </div>
   );

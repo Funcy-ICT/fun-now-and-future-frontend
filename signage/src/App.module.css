@@ -1,20 +1,22 @@
 .app {
   display: grid;
-  grid-template-rows: 8.5rem 1fr;
-  height: 100vh;
-  padding: 0 3.75rem 1.5rem 2.9rem;
+  grid-template-rows: 7rem minmax(0, 1fr);
+  gap: var(--space-32);
+  width: 120rem;
+  height: 67.5rem;
+  padding: 2.5rem 3.5rem;
 }
 
 .main {
   display: grid;
-  grid-template-columns: minmax(0, 935fr) minmax(0, 720fr);
-  gap: 4.4rem;
+  grid-template-columns: minmax(0, 1032fr) minmax(0, 744fr);
+  gap: var(--space-32);
   min-height: 0;
 }
 
 .side {
   display: grid;
-  grid-template-rows: 440fr 368fr;
-  gap: 1.5rem;
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: var(--space-32);
   min-height: 0;
 }

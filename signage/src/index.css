@@ -1,21 +1,29 @@
 :root {
-  --text: #111;
-  --muted: #c4c4c4;
-  --bg: #fff;
+  --text: #182033;
+  --text-secondary: #526079;
+  --muted: #e4e7ef;
+  --bg: #fff7f7;
+  --surface: #fff;
+  --border: #cdd2df;
+  --news: #9d2126;
+  --recruit-bg: #ffe2e2;
+  --status-available: #2bb83b;
+  --status-available-bg: #edf7f0;
+  --status-busy: #f8b400;
+  --status-busy-bg: #fff5dc;
+  --status-crowded: #ce264b;
+  --status-crowded-bg: #ffe2e2;
+  --card-radius: 1rem;
+  --space-12: 0.75rem;
+  --space-16: 1rem;
+  --space-24: 1.5rem;
+  --space-32: 2rem;
 
-  --news: #6f659f;
-  --news-bg: #f9f8fd;
-  --recruit-bg: #f5f8fe;
-  --bus: #f2b300;
-  --bus-bg: #fffdf6;
-  --dining: #5aa65a;
-  --dining-bg: #fff;
-
-  /* 1920px幅で1rem = 24px。画面サイズに合わせて全体が拡縮する */
-  font-size: 1.25vw;
+  /* 1920 × 1080で1rem = 16px。縦横比を保って画面内に収める。 */
+  font-size: min(calc(100vw / 120), calc(100dvh / 67.5));
   font-family: 'Noto Sans JP', system-ui, sans-serif;
-  font-weight: 700;
-  line-height: 1.4;
+  font-weight: 400;
+  line-height: 1.45;
   color: var(--text);
   background: var(--bg);
 }
@@ -27,6 +35,21 @@
 body {
   margin: 0;
   overflow: hidden;
+}
+
+#root {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+}
+
+a {
+  color: inherit;
+}
+
+a:focus-visible {
+  outline: 0.1875rem solid var(--news);
+  outline-offset: 0.25rem;
 }
 
 h1,

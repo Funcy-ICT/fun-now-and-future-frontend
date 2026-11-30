@@ -2,35 +2,37 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-left: 4.25rem;
+  gap: var(--space-32);
+  min-width: 0;
 }
 
 .brand {
   display: flex;
   align-items: center;
-  gap: 1.75rem;
+  gap: var(--space-24);
+  min-width: 0;
 }
 
 .logo {
-  width: 3.75rem;
-  height: 3.75rem;
-  border-radius: 50%;
-  background: #d9d9d9;
+  display: block;
+  width: 14.806rem;
+  height: 4.0000625rem;
 }
 
 .title {
-  font-size: 2.7rem;
-  font-weight: 700;
+  flex-shrink: 0;
+  line-height: 1;
 }
 
-.right {
-  display: flex;
-  align-items: center;
-  gap: 1.5rem;
+.subtitle {
+  font-size: 1.75rem;
+  color: var(--text-secondary);
 }
 
 .clock {
-  font-size: 2.7rem;
+  flex-shrink: 0;
+  font-size: 2.75rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

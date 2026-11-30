@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import styles from "./Header.module.css";
-import Weather from "../Weather/Weather";
+import logo from "../../assets/figma/funnect-logo.svg";
 
 const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -21,15 +21,14 @@ function Header() {
   return (
     <header className={styles.header}>
       <div className={styles.brand}>
-        <div className={styles.logo} />
-        <h1 className={styles.title}>FunNAF</h1>
+        <h1 className={styles.title}>
+          <img className={styles.logo} src={logo} alt="Funnect" />
+        </h1>
+        <p className={styles.subtitle}>サブタイトル</p>
       </div>
-      <div className={styles.right}>
-        <Weather />
-        <time className={styles.clock} dateTime={now.toISOString()}>
-          {formatDateTime(now)}
-        </time>
-      </div>
+      <time className={styles.clock} dateTime={now.toISOString()}>
+        {formatDateTime(now)}
+      </time>
     </header>
   );
 }
