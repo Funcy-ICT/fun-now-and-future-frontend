@@ -2,7 +2,7 @@ import { hc, type InferResponseType } from "hono/client";
 // バックエンドのルートの型。バックエンドのReleaseにあるパッケージを読む
 import type { AppType } from "@fnaf/api-types";
 
-// VITE_API_BASE_URL がないときは、Vite の proxy でバックエンドへ送るので、相対パスにする
+// 開発時は相対パスで Vite の proxy を使う。転送先は API_PROXY_TARGET で設定する。
 const client = hc<AppType>(import.meta.env.VITE_API_BASE_URL ?? "/");
 
 // バックエンドの /getCongestion が返す、正常応答の全体の型
