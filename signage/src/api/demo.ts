@@ -2,6 +2,7 @@
     VITE_USE_DEMO_DATA=true のときだけ api.ts から使う。本物のデータに切り替えたら、このファイルは消してよい
 */
 import type { CongestionResponse, NewsResponse } from "./api";
+import type { SignageStateResponse, SignageValues, SignageWorksResponse } from "./signageWorks";
 
 // 日本時間の、その日の0時からの分
 function minutesInJapan(now: Date): number {
@@ -88,4 +89,44 @@ export function demoNews(): NewsResponse {
 			},
 		],
 	};
+}
+
+// ---- Lottieの作品(動的サイネージ)のデモ ----
+
+const DEMO_WORK_ID = "demo-recruit";
+
+export function demoSignageWorks(): SignageWorksResponse {
+	return {
+		works: [
+			{
+				id: DEMO_WORK_ID,
+				templateId: "recruit",
+				title: "食堂の待ち時間の実験に協力してください",
+				values: { visible: true, progress: 0.35, message: "needed" },
+				publishUntil: null,
+			},
+		],
+	};
+}
+
+// 値が変わると表示が変わることを見せるため、40秒ごとに状態を進める
+// (学内トピックスは10秒ごとに切り替わるので、作品が出るたびに違う状態になる)
+const DEMO_STATES: SignageValues[] = [
+	{ visible: true, progress: 0.35, message: "needed" },
+	{ visible: true, progress: 0.85, message: "almost" },
+	{ visible: true, progress: 1, message: "completed" },
+	{ visible: true, progress: 0.6, message: "closed" },
+	{ visible: true, progress: 0, message: "unavailable" },
+];
+
+// ?demo-state=completed のように付けると、その状態で止める(表示を確かめるため)
+function fixedDemoState(): number {
+	const fixed = new URLSearchParams(window.location.search).get("demo-state");
+	return DEMO_STATES.findIndex((state) => state.message === fixed);
+}
+
+export function demoSignageState(now = new Date()): SignageStateResponse {
+	const fixed = fixedDemoState();
+	const phase = fixed >= 0 ? fixed : Math.floor(now.getTime() / 40_000) % DEMO_STATES.length;
+	return { works: [{ id: DEMO_WORK_ID, values: DEMO_STATES[phase], updatedAt: now.toISOString() }] };
 }

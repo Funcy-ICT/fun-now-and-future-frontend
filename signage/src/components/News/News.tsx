@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import newsIcon from "../../assets/figma/news.svg";
 import postQr from "../../assets/figma/post-qr.png";
 import { getNews, type NewsAsset } from "../../api/api";
+import { useSignageWorks } from "../../hooks/useSignageWorks";
+import { renderWorkTopic } from "../../templates";
 
 const FETCH_INTERVAL_MS = 5 * 60 * 1000;
 const SLIDE_INTERVAL_MS = 10 * 1000;
@@ -24,6 +26,8 @@ function News() {
   const [news, setNews] = useState<NewsAsset[]>([]);
   const [index, setIndex] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  // Lottieの作品(動的サイネージ)。画像のニュースと同じく、学内トピックスの1枚として順に出す
+  const works = useSignageWorks();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -49,15 +53,25 @@ function News() {
     };
   }, []);
 
+  // 出せない作品(知らないテンプレート、値の形が違う、visible が false)は除く
+  const workTopics = works.flatMap((work) => {
+    const node = renderWorkTopic(work);
+    return node === null ? [] : [{ id: work.id, node }];
+  });
+  const topicCount = workTopics.length + news.length;
+
   useEffect(() => {
-    if (news.length <= 1) return;
+    if (topicCount <= 1) return;
     const intervalId = setInterval(() => {
-      setIndex((i) => (i + 1) % news.length);
+      setIndex((i) => (i + 1) % topicCount);
     }, SLIDE_INTERVAL_MS);
     return () => clearInterval(intervalId);
-  }, [news.length]);
+  }, [topicCount]);
 
-  const current = news.length > 0 ? news[index % news.length] : null;
+  // 作品を先に、そのあとに画像のニュースを並べる
+  const position = topicCount > 0 ? index % topicCount : 0;
+  const currentWork = position < workTopics.length ? workTopics[position] : null;
+  const current = topicCount > 0 && !currentWork ? news[position - workTopics.length] : null;
 
   return (
     <div className={styles.news}>
@@ -67,7 +81,12 @@ function News() {
           学内トピックス
         </h2>
 
-        {current ? (
+        {currentWork ? (
+          // 値が変わっても作り直さないよう、keyは作品のidにする(進み具合がアニメーションでつながる)
+          <article key={`work-${currentWork.id}`} className={styles.topic}>
+            {currentWork.node}
+          </article>
+        ) : current ? (
           <article key={current.id} className={styles.topic}>
             <div className={styles.topicText}>
               {current.tag && <span className={styles.tag}>{current.tag}</span>}

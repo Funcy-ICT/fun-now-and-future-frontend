@@ -84,6 +84,7 @@ API の型は、バックエンドの Release で配っている `@fnaf/api-type
 ### そのほか
 
 * 投稿画面に「自分の投稿の一覧」と「取り下げ」の画面を作る
+* Lottieの作品: デザインの決まったアニメーションと文言に差し替え、バックエンドが main に入ったら本物の API で確かめる
 * 掲載許諾の本番の文言が決まったら、投稿画面の文言と `CONSENT_VERSION` を合わせる
 * `signage` の `@fnaf/api-types` が v0.1.0 のまま（`web` は v0.1.1）。揃える
 
@@ -115,6 +116,19 @@ npm run dev                  # http://localhost:5173
 * 混雑度は日本時間の時刻で変わる（食堂は昼休み、バス停は朝と夕方に混む）。ニュースは 3 件で、画像は `signage/public/demo/` にある
 * 本物のデータにするには `.env.local` で `VITE_USE_DEMO_DATA=false` にし、`npm run dev` を起動し直す。画面のコードは変えなくてよい
 * 本物のデータで動くようになったら、`demo.ts` と `public/demo/` は消してよい
+
+#### Lottieの作品（動的サイネージ）
+
+状況で表示が変わるアニメーションを、学内トピックスの1枚として出す。設計はバックエンドの [issue #128](https://github.com/Funcy-ICT/fun-now-and-future-backend/issues/128) と ADR 0021。
+
+* バックエンドの API（`GET /signage/works` を5分ごと、`GET /signage/state` を10秒ごと）は、まだ `feature/dynamic-signage` にあり main に入っていない。今は**デモデータでだけ動く**
+* 型パッケージに型が無いので、[signage/src/api/signageWorks.ts](signage/src/api/signageWorks.ts) に型を写している。配られたら差し替える
+* テンプレートは [signage/src/templates/](signage/src/templates/) に置く。今は `recruit`（協力者の募集）だけ
+  * `progress.json`（進み具合のバー）と `celebrate.json`（お祝いの紙吹雪）は**仮のアニメーション**。デザインが決まったら、同じ名前の JSON を差し替える
+  * 進み具合のバーは、フレーム0で0%、100で100%になるように作る（値に合わせて、そのフレームで止める）
+  * 文言は [RecruitTopic.tsx](signage/src/templates/recruit/RecruitTopic.tsx) の `TEXTS` にある（値に自由な文を入れられないため）。これも仮
+* デモのときは `?demo-state=needed`（`almost` `completed` `closed` `unavailable`）を URL に付けると、その状態で止まる。付けなければ40秒ごとに状態が変わる
+* QRコードの飛び先は `app` の `/qr/{作品のid}`。変えるときは `VITE_QR_BASE_URL`
 
 ### 投稿画面
 

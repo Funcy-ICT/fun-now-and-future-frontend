@@ -12,6 +12,8 @@
   "dependencies": {
     "@tabler/icons-react": "^3.49.0",
     "hono": "^4.12.31",
+    "lottie-web": "^5.13.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
