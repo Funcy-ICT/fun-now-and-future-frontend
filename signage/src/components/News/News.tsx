@@ -12,7 +12,14 @@ const POST_URL = "https://fun-now-and-future-510007.web.app/";
 function TopicMedia({ item }: { item: NewsAsset }) {
   const { url, contentType } = item.media;
   if (contentType.startsWith("image/")) {
-    return <img className={styles.media} src={url} alt={item.title} />;
+    // 投稿される画像の縦横の大きさは決まっていないので、全体が枠に収まるように縮める。
+    // 余った所は、同じ画像をぼかして敷き、空白に見えないようにする
+    return (
+      <>
+        <img className={styles.mediaBackdrop} src={url} alt="" aria-hidden="true" />
+        <img className={styles.media} src={url} alt={item.title} />
+      </>
+    );
   }
   if (contentType.startsWith("video/")) {
     return <video className={styles.media} src={url} autoPlay muted loop playsInline />;
