@@ -1,11 +1,15 @@
-import styles from "./Bus.module.css";
 import { useEffect, useState } from "react";
+<<<<<<< HEAD
 import { BusFront } from "lucide-react";
+=======
+>>>>>>> origin/main
 import { getCongestion, type CongestionStatus } from "../../api/api";
+import CongestionCard from "../Congestion/CongestionCard";
 
 // TODO: バックエンドで定義されているバス停のlocation IDに合わせる
 const LOCATION = "bus";
 const FETCH_INTERVAL_MS = 60 * 1000;
+<<<<<<< HEAD
 const PERSON_COUNT = 10;
 const MAX_LEVEL = 5;
 
@@ -33,16 +37,22 @@ function Person({ className }: { className: string }) {
     </svg>
   );
 }
+=======
+>>>>>>> origin/main
 
 function Bus() {
   const [congestion, setCongestion] = useState<CongestionStatus | null>(null);
 
   // 混雑情報を取得
   useEffect(() => {
+    const controller = new AbortController();
     const fetchCongestion = () => {
-      getCongestion(LOCATION)
-        .then((response) => setCongestion(response.data))
+      getCongestion(LOCATION, controller.signal)
+        .then((response) => {
+          if (!controller.signal.aborted) setCongestion(response.data);
+        })
         .catch((error) => {
+          if (controller.signal.aborted) return;
           console.error("バス停の混雑度の取得に失敗しました", error);
           setCongestion(null);
         });
@@ -53,6 +63,7 @@ function Bus() {
 
     // 60秒ごとに更新
     const intervalId = setInterval(fetchCongestion, FETCH_INTERVAL_MS);
+<<<<<<< HEAD
 
     // コンポーネント終了時にタイマーを解除
     return () => clearInterval(intervalId);
@@ -115,6 +126,18 @@ function Bus() {
       </div>
     </section>
   );
+=======
+    return () => {
+      clearInterval(intervalId);
+      controller.abort();
+    };
+  }, []);
+
+  const level = congestion?.stale ? null : congestion?.level ?? null;
+
+  // バスの待ち時間はAPI未提供のため、推測値を表示しない。
+  return <CongestionCard kind="bus" level={level} />;
+>>>>>>> origin/main
 }
 
 export default Bus;
