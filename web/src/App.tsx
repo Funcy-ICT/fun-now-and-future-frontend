@@ -1,24 +1,48 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useAuth0 } from '@auth0/auth0-react'
 import './App.css'
+import {
+  CONSENT_VERSION,
+  PR_ASSET_CONTENT_TYPES,
+  PR_ASSET_DESCRIPTION_MAX_LENGTH,
+  PR_ASSET_MAX_FILE_BYTES,
+  PR_ASSET_TAGS,
+  PR_ASSET_TITLE_MAX_LENGTH,
+  submitPrAsset,
+  type PrAssetSubmitForm,
+} from './api/api'
+
+type Tag = PrAssetSubmitForm['tag']
+
+// 日本時間の今日(YYYY-MM-DD)。掲載開始日の初期値にする
+const todayInJapan = () =>
+  new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Tokyo' }).format(new Date())
+
+const isTag = (value: string): value is Tag => (PR_ASSET_TAGS as readonly string[]).includes(value)
 
 function App() {
+  const { isLoading, isAuthenticated, user, error: authError, loginWithRedirect, logout, getAccessTokenSilently } = useAuth0()
+
   // フォーム用ステート
   const [title, setTitle] = useState('')
-  const [category, setCategory] = useState('')
+  const [tag, setTag] = useState<Tag | ''>('')
   const [description, setDescription] = useState('')
   const [image, setImage] = useState<File | null>(null)
-  const [startDate, setStartDate] = useState('2026-11-03')
-  const [endDate, setEndDate] = useState('2026-11-14')
-  const [eventDate, setEventDate] = useState('2026/11/14 (土) 10:00〜17:00')
-  const [eventLocation, setEventLocation] = useState('学外展示会場（サンプル）')
-  const [organization, setOrganization] = useState('学生プロジェクトチーム')
-  const [contact, setContact] = useState('')
+  const [startDate, setStartDate] = useState(todayInJapan)
+  const [endDate, setEndDate] = useState('')
+  const [consented, setConsented] = useState(false)
 
   // UI管理ステート
   const [page, setPage] = useState<'form' | 'review' | 'done'>('form')
   const [message, setMessage] = useState('')
   const [imagePreview, setImagePreview] = useState<string | null>(null)
+  const [submitting, setSubmitting] = useState(false)
 
+  // 選び直したときと画面を閉じたときに、プレビューのurlを解放する
+  useEffect(() => {
+    if (!imagePreview) return
+    return () => URL.revokeObjectURL(imagePreview)
+  }, [imagePreview])
 
   // 画像選択処理
   const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -26,18 +50,18 @@ function App() {
 
     if (!file) return
 
-    if (!file.type.startsWith('image/')) {
+    if (!(PR_ASSET_CONTENT_TYPES as readonly string[]).includes(file.type)) {
       setImage(null)
       setImagePreview(null)
-      setMessage('画像ファイルを選択してください。')
+      setMessage('画像はJPEGかPNGのファイルを選択してください。')
       event.target.value = ''
       return
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > PR_ASSET_MAX_FILE_BYTES) {
       setImage(null)
       setImagePreview(null)
-      setMessage('画像のサイズは5MB以下にしてください。')
+      setMessage('画像のサイズは10MB以下にしてください。')
       event.target.value = ''
       return
     }
@@ -52,18 +76,33 @@ function App() {
     event.preventDefault()
     setMessage('')
 
-    if (!title.trim() || !description.trim() || !category) {
+    if (!title.trim() || !description.trim() || !tag) {
       setMessage('必須項目を入力してください。')
       return
     }
 
-    if (!startDate || !endDate) {
-      setMessage('掲載希望期間を選択してください。')
+    if (!image) {
+      setMessage('画像を選択してください。')
       return
     }
 
-    if (endDate < startDate) {
+    if (!startDate) {
+      setMessage('掲載開始日を選択してください。')
+      return
+    }
+
+    if (endDate && endDate < startDate) {
       setMessage('掲載終了日は開始日以降の日付にしてください。')
+      return
+    }
+
+    if (endDate && endDate < todayInJapan()) {
+      setMessage('掲載終了日は今日以降の日付にしてください。')
+      return
+    }
+
+    if (!consented) {
+      setMessage('掲載についての確認事項に同意してください。')
       return
     }
 
@@ -71,39 +110,49 @@ function App() {
     window.scrollTo(0, 0)
   }
 
-  // 投稿確定処理
-  const handleConfirm = () => {
-    setPage('done')
-    window.scrollTo(0, 0)
-    console.log({
-      title,
-      category,
-      description,
-      image,
-      startDate,
-      endDate,
-      eventDate,
-      eventLocation,
-      organization,
-      contact,
-    })
+  // 投稿確定処理。appのPOST /pr-assetsに送る
+  const handleConfirm = async () => {
+    if (!image || !tag || submitting) return
+
+    setSubmitting(true)
+    setMessage('')
+    try {
+      const token = await getAccessTokenSilently()
+      if (!token) throw new Error('ログインの情報を取得できませんでした。ログインし直してください。')
+      const form: PrAssetSubmitForm = {
+        file: image,
+        tag,
+        title: title.trim(),
+        description: description.trim(),
+        publishFrom: startDate,
+        consentVersion: CONSENT_VERSION,
+        // 終了日を空にしたときは、無期限にする
+        ...(endDate ? { publishUntil: endDate } : {}),
+      }
+      await submitPrAsset(form, token)
+      setPage('done')
+      window.scrollTo(0, 0)
+    } catch (error) {
+      console.error(error)
+      setMessage(error instanceof Error ? error.message : '投稿できませんでした。時間をおいてもう一度お試しください。')
+    } finally {
+      setSubmitting(false)
+    }
   }
 
   // 入力フォームのリセット
   const handleReset = () => {
     setTitle('')
-    setCategory('学生の活動')
+    setTag('')
     setDescription('')
     setImage(null)
-    setStartDate('')
+    setImagePreview(null)
+    setStartDate(todayInJapan())
     setEndDate('')
-    setEventDate('')
-    setEventLocation('')
-    setOrganization('')
-    setContact('')
+    setConsented(false)
     setMessage('')
     setPage('form')
-    
+
     window.scrollTo(0, 0)
   }
 
@@ -122,10 +171,60 @@ function App() {
     </nav>
   )
 
+  // ログインしている人と、ログアウトのボタン
+  const renderAccount = () => (
+    <div className="account-bar">
+      <span className="account-email">{user?.email}</span>
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => logout({ logoutParams: { returnTo: window.location.origin } })}
+      >
+        ログアウト
+      </button>
+    </div>
+  )
+
+  // 0. ログイン画面。投稿には大学のGoogleアカウントでのログインが要る
+  if (isLoading || !isAuthenticated) {
+    return (
+      <main className="app-container">
+        <header className="page-header">
+          <p className="header-tag">SHARE YOUR NEWS</p>
+          <h1>
+            あなたの活動を、
+            <br />
+            学内に届けよう。
+          </h1>
+          <p className="header-desc">
+            伝えたいニュースを入力して、掲載を申請できます。
+          </p>
+        </header>
+
+        <section className="form-card">
+          {isLoading ? (
+            <p className="field-hint" role="status">読み込んでいます…</p>
+          ) : (
+            <>
+              <p className="submit-note-text">
+                投稿するには、大学のGoogleアカウント（@fun.ac.jp）でログインしてください。
+              </p>
+              {authError && <p className="error-message">ログインできませんでした: {authError.message}</p>}
+              <button type="button" className="btn-primary" onClick={() => loginWithRedirect()}>
+                ログインして投稿する →
+              </button>
+            </>
+          )}
+        </section>
+      </main>
+    )
+  }
+
   // 1. 入力画面 (1 入力する)
   if (page === 'form') {
     return (
       <main className="app-container">
+        {renderAccount()}
         <header className="page-header">
           <p className="header-tag">SHARE YOUR NEWS</p>
           <h1>
@@ -157,9 +256,13 @@ function App() {
                   type="text"
                   placeholder="プロジェクト成果展示のお知らせ"
                   value={title}
+                  maxLength={PR_ASSET_TITLE_MAX_LENGTH}
                   onChange={(e) => setTitle(e.target.value)}
                   required
                 />
+                <p className="field-hint">
+                  {PR_ASSET_TITLE_MAX_LENGTH}字まで（{title.length}/{PR_ASSET_TITLE_MAX_LENGTH}）
+                </p>
               </div>
 
               <div className="form-group">
@@ -169,14 +272,18 @@ function App() {
                 <div className="select-wrapper">
                   <select
                     id="category"
-                    value={category}
-                    onChange={(e) => setCategory(e.target.value)}
+                    value={tag}
+                    onChange={(e) => setTag(isTag(e.target.value) ? e.target.value : '')}
                     required
                   >
-                    <option value="学生の活動">学生の活動</option>
-                    <option value="イベント">イベント</option>
-                    <option value="お知らせ">お知らせ</option>
-                    <option value="研究成果">研究成果</option>
+                    <option value="" disabled>
+                      選択してください
+                    </option>
+                    {PR_ASSET_TAGS.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <p className="field-hint">
@@ -190,21 +297,24 @@ function App() {
                 </label>
                 <textarea
                   id="description"
-                  rows={6}
-                  placeholder="学生たちのアイデアと挑戦を、展示を通じて届けます。..."
+                  rows={4}
+                  placeholder="学生たちのアイデアと挑戦を、展示を通じて届けます。"
                   value={description}
+                  maxLength={PR_ASSET_DESCRIPTION_MAX_LENGTH}
                   onChange={(e) => setDescription(e.target.value)}
                   required
                 />
                 <p className="field-hint">
-                  活動内容や参加方法を、具体的に書いてください。
+                  活動内容や参加方法を、{PR_ASSET_DESCRIPTION_MAX_LENGTH}字以内で書いてください（{description.length}/{PR_ASSET_DESCRIPTION_MAX_LENGTH}）。
                 </p>
               </div>
             </fieldset>
 
             {/* 2 写真を選ぶ */}
             <fieldset className="section-block">
-              <legend className="section-title">2 写真を選ぶ（任意）</legend>
+              <legend className="section-title">
+                2 写真を選ぶ <span className="req">*</span>
+              </legend>
               {imagePreview ? (
                 <div className="image-preview-wrapper">
                   <img src={imagePreview} alt="プレビュー" />
@@ -220,11 +330,11 @@ function App() {
               <input
                 id="image-input"
                 type="file"
-                accept="image/*"
+                accept={PR_ASSET_CONTENT_TYPES.join(',')}
                 className="hidden-file-input"
                 onChange={handleImageChange}
               />
-              <p className="field-hint">画像がなくても申請できます。</p>
+              <p className="field-hint">JPEGかPNGで、10MBまでの画像を選んでください。</p>
             </fieldset>
 
             {/* 3 掲載希望期間を選ぶ */}
@@ -245,80 +355,40 @@ function App() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="endDate">
-                  掲載終了日 <span className="req">*</span>
-                </label>
+                <label htmlFor="endDate">掲載終了日</label>
                 <input
                   id="endDate"
                   type="date"
                   value={endDate}
+                  min={startDate || undefined}
                   onChange={(e) => setEndDate(e.target.value)}
-                  required
                 />
                 <p className="field-hint">
-                  イベントの開催日とは別に、情報を載せたい期間を選んでください。
+                  イベントの開催日とは別に、情報を載せたい期間を選んでください。空欄にすると、期限なしで掲載します。
                 </p>
               </div>
             </fieldset>
 
-            {/* 4 イベント情報を入力する */}
+            {/* 4 掲載について確認する */}
             <fieldset className="section-block">
-              <legend className="section-title">4 イベント情報を入力する（任意）</legend>
-
-              <div className="form-group">
-                <label htmlFor="eventDate">開催日時</label>
+              <legend className="section-title">
+                4 掲載について確認する <span className="req">*</span>
+              </legend>
+              <ul className="consent-list">
+                <li>投稿する画像の権利を持っていること</li>
+                <li>画像に写っている人の同意を得ていること</li>
+                <li>
+                  ログインしたメールアドレス（{user?.email}）を、この投稿についての連絡先として保存すること
+                </li>
+              </ul>
+              <label className="consent-check">
                 <input
-                  id="eventDate"
-                  type="text"
-                  placeholder="2026/11/14 (土) 10:00〜17:00"
-                  value={eventDate}
-                  onChange={(e) => setEventDate(e.target.value)}
+                  type="checkbox"
+                  checked={consented}
+                  onChange={(e) => setConsented(e.target.checked)}
                 />
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="eventLocation">会場</label>
-                <input
-                  id="eventLocation"
-                  type="text"
-                  placeholder="学外展示会場（サンプル）"
-                  value={eventLocation}
-                  onChange={(e) => setEventLocation(e.target.value)}
-                />
-              </div>
-            </fieldset>
-
-            {/* 5 投稿者情報を入力する */}
-            <fieldset className="section-block">
-              <legend className="section-title">5 投稿者情報を入力する（任意）</legend>
-
-              <div className="form-group">
-                <label htmlFor="organization">団体名・サークル名</label>
-                <input
-                  id="organization"
-                  type="text"
-                  placeholder="学生プロジェクトチーム"
-                  value={organization}
-                  onChange={(e) => setOrganization(e.target.value)}
-                />
-                <p className="field-hint">
-                  入力した名前は、ニュースに表示されます。
-                </p>
-              </div>
-
-              <div className="form-group">
-                <label htmlFor="contact">連絡先</label>
-                <input
-                  id="contact"
-                  type="text"
-                  placeholder="入力してください"
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                />
-                <p className="field-hint">
-                  運営からの連絡に使用し、ニュースには表示されません。
-                </p>
-              </div>
+                上記に同意して投稿する
+              </label>
             </fieldset>
 
             {message && <p className="error-message">{message}</p>}
@@ -336,13 +406,9 @@ function App() {
         <section className="notice-card">
           <h3>運営の確認をお待ちください</h3>
           <p>
-            内容を確認してから、Webとサイネージに掲載します。申請した時点では公開されません。
+            内容を確認してから、サイネージに掲載します。申請した時点では公開されません。
           </p>
         </section>
-
-        <footer className="footer-note">
-          ※ 入力内容はデザイン確認用のサンプルです。
-        </footer>
       </main>
     )
   }
@@ -351,6 +417,7 @@ function App() {
   if (page === 'review') {
     return (
       <main className="app-container">
+        {renderAccount()}
         <header className="page-header">
           <p className="header-tag">CHECK YOUR NEWS</p>
           <h1>掲載イメージを確認する</h1>
@@ -360,22 +427,6 @@ function App() {
         </header>
 
         {renderStepNav()}
-
-        {/* Webでの見え方 */}
-        <section className="preview-card-section">
-          <h2>Webでの見え方</h2>
-          <div className="web-preview-box">
-            {imagePreview && (
-              <img src={imagePreview} alt="プレビュー" className="preview-img" />
-            )}
-            <div className="web-preview-body">
-              <span className="badge-tag">{category}</span>
-              <h3 className="preview-title">{title || 'タイトル未設定'}</h3>
-              {organization && <p className="preview-org">{organization}</p>}
-              <p className="preview-desc">{description}</p>
-            </div>
-          </div>
-        </section>
 
         {/* サイネージでの見え方 */}
         <section className="preview-card-section">
@@ -389,8 +440,9 @@ function App() {
                 className="preview-img"
               />
             )}
+            <span className="badge-tag">{tag}</span>
             <h3 className="preview-title">{title || 'タイトル未設定'}</h3>
-            <p className="signage-sub">QRから、スマホで続きを読む</p>
+            <p className="preview-desc">{description}</p>
           </div>
           <p className="field-hint mt-8">写真・タイトルを中心に表示します。</p>
         </section>
@@ -402,9 +454,14 @@ function App() {
           <h2>申請する内容</h2>
 
           <div className="detail-item">
+            <span className="detail-label">カテゴリ</span>
+            <p className="detail-val">{tag}</p>
+          </div>
+
+          <div className="detail-item">
             <span className="detail-label">掲載希望期間</span>
             <p className="detail-val">
-              {startDate} ～ {endDate}
+              {startDate} ～ {endDate || '期限なし'}
             </p>
           </div>
 
@@ -413,34 +470,26 @@ function App() {
             <p className="detail-val whitespace-pre">{description}</p>
           </div>
 
-          {(eventDate || eventLocation) && (
-            <div className="detail-item">
-              <span className="detail-label">開催日時・会場</span>
-              <p className="detail-val">{eventDate}</p>
-              <p className="detail-val">{eventLocation}</p>
-            </div>
-          )}
-
-          {organization && (
-            <div className="detail-item">
-              <span className="detail-label">投稿者・団体名</span>
-              <p className="detail-val">{organization}</p>
-            </div>
-          )}
-
-          <p className="field-hint">連絡先はニュースには表示されません。</p>
+          <div className="detail-item">
+            <span className="detail-label">連絡先</span>
+            <p className="detail-val">{user?.email}</p>
+          </div>
 
           <div className="notice-card inner-notice">
             <h3>運営の確認をお待ちください</h3>
             <p>
-              内容を確認してから、Webとサイネージに掲載します。申請した時点では公開されません。
+              内容を確認してから、サイネージに掲載します。申請した時点では公開されません。
             </p>
           </div>
+
+          {message && <p className="error-message">{message}</p>}
 
           <button
             type="button"
             className="btn-secondary btn-full"
+            disabled={submitting}
             onClick={() => {
+              setMessage('')
               setPage('form')
               window.scrollTo(0, 0)
             }}
@@ -451,15 +500,12 @@ function App() {
           <button
             type="button"
             className="btn-primary mt-12"
+            disabled={submitting}
             onClick={handleConfirm}
           >
-            掲載を申請する
+            {submitting ? '送信しています…' : '掲載を申請する'}
           </button>
         </section>
-
-        <footer className="footer-note mt-24">
-          ※ 表示内容・画像はデザイン確認用のサンプルです。
-        </footer>
       </main>
     )
   }
@@ -489,18 +535,13 @@ function App() {
             <h3>このあとの流れ</h3>
             <ol>
               <li>運営が内容を確認します</li>
-              <li>必要に応じて修正をお願いします</li>
-              <li>Webとサイネージに掲載します</li>
+              <li>確認が済んだら、サイネージに掲載します</li>
             </ol>
           </div>
 
           <div className="alert-box">
             <p>申請したニュースは、まだ公開されていません。</p>
           </div>
-
-          <button type="button" className="btn-primary">
-            トピックスを読む →
-          </button>
 
           <button
             type="button"
