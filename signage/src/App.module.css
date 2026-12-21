@@ -20,3 +20,16 @@
   gap: var(--space-32);
   min-height: 0;
 }
+
+.demoBadge {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 65%);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  pointer-events: none;
+}
