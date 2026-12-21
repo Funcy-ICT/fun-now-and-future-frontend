@@ -1,6 +1,6 @@
 import styles from "./Bus.module.css";
 import { useEffect, useState } from "react";
-import { IconUsersGroup } from "@tabler/icons-react";
+import { BusFront } from "lucide-react";
 import { getCongestion, type CongestionStatus } from "../../api/api";
 
 // TODO: バックエンドで定義されているバス停のlocation IDに合わせる
@@ -11,15 +11,21 @@ const MAX_LEVEL = 5;
 
 const LEVEL_LABELS: Record<number, string> = {
   1: "空いています",
-  2: "やや空き",
-  3: "やや混雑",
-  4: "混雑",
-  5: "大変混雑",
+  2: "やや空いています",
+  3: "やや混んでいます",
+  4: "混んでいます",
+  5: "大変混んでいます",
 };
 
+// 人型アイコン
 function Person({ className }: { className: string }) {
   return (
-    <svg className={className} viewBox="0 0 20 36" fill="currentColor">
+    <svg
+      className={className}
+      viewBox="0 0 20 36"
+      fill="currentColor"
+      aria-hidden="true"
+    >
       <circle cx="10" cy="5" r="4.5" />
       <rect x="3" y="11" width="14" height="13" rx="4" />
       <rect x="4.5" y="20" width="4.5" height="16" rx="1.5" />
@@ -31,6 +37,7 @@ function Person({ className }: { className: string }) {
 function Bus() {
   const [congestion, setCongestion] = useState<CongestionStatus | null>(null);
 
+  // 混雑情報を取得
   useEffect(() => {
     const fetchCongestion = () => {
       getCongestion(LOCATION)
@@ -41,41 +48,70 @@ function Bus() {
         });
     };
 
+    // 初回取得
     fetchCongestion();
+
+    // 60秒ごとに更新
     const intervalId = setInterval(fetchCongestion, FETCH_INTERVAL_MS);
+
+    // コンポーネント終了時にタイマーを解除
     return () => clearInterval(intervalId);
   }, []);
 
+  // 現在の混雑レベル
   const level = congestion?.level ?? null;
-  const filled = level === null ? 0 : Math.round((level / MAX_LEVEL) * PERSON_COUNT);
+
+  // 混雑レベルを10人のアイコンに変換
+  const filled =
+    level === null
+      ? 0
+      : Math.round((level / MAX_LEVEL) * PERSON_COUNT);
 
   return (
     <section className={styles.bus}>
+      {/* 見出し */}
       <h2 className={styles.heading}>
-        <IconUsersGroup className={styles.headingIcon} stroke={2.4} aria-hidden="true" />
-        バス停の混雑状況
-      </h2>
+  <BusFront
+    className={styles.headingIcon}
+    strokeWidth={2.4}
+    aria-hidden="true"
+  />
+  バス停の混雑状況
+</h2>
 
       <div className={styles.body}>
-        <div className={styles.people} aria-hidden="true">
-          {Array.from({ length: PERSON_COUNT }, (_, i) => (
-            <Person
-              key={i}
-              className={i < filled ? styles.personActive : styles.person}
-            />
-          ))}
-        </div>
+        {level === null ? (
+          <p className={styles.unavailable}>
+            データを取得できません
+          </p>
+        ) : (
+          <>
+            {/* 混雑状況 */}
+            <p className={styles.label}>
+              {LEVEL_LABELS[level] ?? "—"}
+            </p>
 
-        <div className={styles.status}>
-          {level === null ? (
-            <p className={styles.unavailable}>データを取得できません</p>
-          ) : (
-            <>
-              <p className={styles.label}>{LEVEL_LABELS[level] ?? "—"}</p>
-              <p className={styles.count}>現在{congestion?.uniqueDeviceCount}人待ち</p>
-            </>
-          )}
-        </div>
+            {/* 人型アイコン10人 */}
+            <div className={styles.people} aria-hidden="true">
+              {Array.from({ length: PERSON_COUNT }, (_, i) => (
+                <Person
+                  key={i}
+                  className={
+                    i < filled
+                      ? styles.personActive
+                      : styles.person
+                  }
+                />
+              ))}
+            </div>
+
+            {/* 待ち時間 */}
+            <div className={styles.waitTime}>
+              <span>待ち時間の目安</span>
+              <strong>0～3分</strong>
+            </div>
+          </>
+        )}
       </div>
     </section>
   );

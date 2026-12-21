@@ -12,6 +12,7 @@
   "dependencies": {
     "@tabler/icons-react": "^3.49.0",
     "hono": "^4.12.31",
+    "lucide-react": "^1.84.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8"
   },
