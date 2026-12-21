@@ -1,13 +1,13 @@
 import styles from "./News.module.css";
 import { useEffect, useState } from "react";
 import newsIcon from "../../assets/figma/news.svg";
-import newsQr from "../../assets/figma/news-qr.png";
+import postQr from "../../assets/figma/post-qr.png";
 import { getNews, type NewsAsset } from "../../api/api";
 
 const FETCH_INTERVAL_MS = 5 * 60 * 1000;
 const SLIDE_INTERVAL_MS = 10 * 1000;
-// Figmaの既存QRコードに設定されているリンク先。
-const NEWS_URL = "https://www.fun.ac.jp/";
+// 投稿画面(Firebase Hostingにデプロイしたweb)のURL。QRコードもこのURLで作っている
+const POST_URL = "https://fun-now-and-future-510007.web.app/";
 
 function TopicMedia({ item }: { item: NewsAsset }) {
   const { url, contentType } = item.media;
@@ -92,8 +92,8 @@ function News() {
       <section className={styles.recruit} aria-labelledby="news-details-heading">
         <div className={styles.recruitText}>
           <h2 id="news-details-heading" className={styles.recruitHeading}>
-            <a href={NEWS_URL} target="_blank" rel="noopener noreferrer">
-              ニュースを詳しくみる →
+            <a href={POST_URL} target="_blank" rel="noopener noreferrer">
+              ニュースを投稿する →
             </a>
           </h2>
           <p className={styles.recruitBody}>
@@ -102,8 +102,8 @@ function News() {
             活動を、学内に届けよう。
           </p>
         </div>
-        <a className={styles.qrLink} href={NEWS_URL} target="_blank" rel="noopener noreferrer">
-          <img className={styles.qr} src={newsQr} alt="公立はこだて未来大学のウェブサイトを開くQRコード" />
+        <a className={styles.qrLink} href={POST_URL} target="_blank" rel="noopener noreferrer">
+          <img className={styles.qr} src={postQr} alt="ニュースの投稿画面を開くQRコード" />
         </a>
       </section>
     </div>
