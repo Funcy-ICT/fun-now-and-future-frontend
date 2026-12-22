@@ -6,7 +6,7 @@
 | アプリ | フォルダ | 何をするか | どこで動くか |
 | --- | --- | --- | --- |
 | サイネージ | [signage/](signage/) | 食堂とバス停の混雑度、天気、学内トピックス（ニュース）を表示する | 学内の Raspberry Pi（自動デプロイなし） |
-| 投稿画面 | [web/](web/) | 学生が大学の Google アカウントでログインし、サイネージに載せるニュースを申請する | Firebase Hosting: https://fun-now-and-future-510007.web.app/ |
+| 投稿画面 | [web/](web/) | 学生が大学の Google アカウントでログインし、サイネージに載せるニュースを申請する | Firebase Hosting: https://funcy-web.c.fun.ac.jp/ |
 
 ## 全体の流れ
 
@@ -33,7 +33,7 @@ API の型は、バックエンドの Release で配っている `@fnaf/api-type
 | --- | --- |
 | 混雑度（食堂・バス停） | 画面とAPIの呼び出しはできている。**バックエンドにまだデータが無い**（`/getCongestion` が `No data found` を返す）ので、今は**デモデータ**で表示している |
 | 学内トピックス | 画面とAPIの呼び出しはできている。承認済みの投稿がまだ無いので、今は**デモデータ**で表示している |
-| QRコード | 投稿画面（https://fun-now-and-future-510007.web.app/ ）を開くものに変えた |
+| QRコード | 投稿画面（https://funcy-web.c.fun.ac.jp/ ）を開く |
 | 天気 | 気象庁のAPIから取っている |
 | バス停の location | 仮に `bus` にしている。バックエンドで決まった ID に合わせる（[Bus.tsx](signage/src/components/Bus/Bus.tsx) の TODO） |
 
@@ -44,8 +44,9 @@ API の型は、バックエンドの Release で配っている `@fnaf/api-type
 | 項目 | 状況 |
 | --- | --- |
 | 画面（入力 → 確認 → 完了） | できている。項目はバックエンドの入力に合わせた（カテゴリ、タイトル30字、本文100字、JPEG/PNGで10MBまでの画像、掲載期間、掲載許諾） |
-| ログイン（Auth0） | コードはできている。**Auth0 の設定値が GitHub に入っていない**ので、**公開中の画面ではログインできない** |
-| 投稿（POST /pr-assets） | コードはできている。下の「残っている作業」が済むまで、**実際には投稿できない** |
+| ログイン（Auth0） | コードはできている。Auth0 の許可 URL は設定済み。GitHub の Variables を設定してデプロイすれば、公開中の画面でログインできる |
+| 投稿（POST /pr-assets） | コードはできている。バックエンドの CORS は設定済み。GitHub の Variables を設定してデプロイすれば、投稿できる |
+| URL | 独自ドメイン https://funcy-web.c.fun.ac.jp/ に統一した。Firebase Hosting のデフォルトの URL（`fun-now-and-future-510007.web.app` と `.firebaseapp.com`）で開くと、パス・クエリ・ハッシュを保ったまま独自ドメインに移る（[web/index.html](web/index.html)） |
 | 自分の投稿の一覧・取り下げ | API を呼ぶ関数（[web/src/api/api.ts](web/src/api/api.ts)）だけある。画面はまだ無い |
 | 掲載許諾の文言 | バックエンドの仮の版（`2026-10-draft`）に合わせている。本番の文言はまだ決まっていない |
 
@@ -64,16 +65,12 @@ API の型は、バックエンドの Release で配っている `@fnaf/api-type
 
    設定したら、Actions の「Deploy web」を手動で実行（Run workflow）して、デプロイし直す。
 
-2. **Auth0 の SPA アプリケーションに URL を登録する**
-   Allowed Callback URLs、Allowed Logout URLs、Allowed Web Origins に、次の 2 つを入れる。
+2. **Auth0 の SPA アプリケーションの URL**（設定済み）
+   Allowed Callback URLs、Allowed Logout URLs、Allowed Web Origins に、`https://funcy-web.c.fun.ac.jp` を登録している。
+   ローカルで試すときは、`http://localhost:5173` も要る。
 
-   * `https://fun-now-and-future-510007.web.app`
-   * `http://localhost:5173`（ローカルで試すとき）
-
-3. **バックエンドの CORS を設定する**（バックエンド側の作業）
-   `app` の `APP_ALLOWED_ORIGINS` に、
-   `https://fun-now-and-future-510007.web.app,https://fun-now-and-future-510007.firebaseapp.com` を入れて、デプロイし直す。
-   今はどのオリジンも許していないので、ブラウザからの投稿は必ず失敗する。
+3. **バックエンドの CORS**（設定済み）
+   `app` の `APP_ALLOWED_ORIGINS` に、投稿画面のオリジン `https://funcy-web.c.fun.ac.jp` を入れている。
 
 ### サイネージを本物のデータにする
 

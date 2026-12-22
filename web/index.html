@@ -5,6 +5,21 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>newict</title>
+    <script>
+      // Firebase Hosting のデフォルトの URL で開かれたときは、独自ドメインに移す。
+      // パス、クエリ、ハッシュはそのまま。localhost など、ほかのホストでは何もしない
+      (function () {
+        var defaultHosts = [
+          'fun-now-and-future-510007.web.app',
+          'fun-now-and-future-510007.firebaseapp.com',
+        ]
+        if (defaultHosts.indexOf(location.hostname) !== -1) {
+          location.replace(
+            'https://funcy-web.c.fun.ac.jp' + location.pathname + location.search + location.hash,
+          )
+        }
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

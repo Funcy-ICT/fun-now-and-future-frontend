@@ -7,7 +7,7 @@ import { getNews, type NewsAsset } from "../../api/api";
 const FETCH_INTERVAL_MS = 5 * 60 * 1000;
 const SLIDE_INTERVAL_MS = 10 * 1000;
 // 投稿画面(Firebase Hostingにデプロイしたweb)のURL。QRコードもこのURLで作っている
-const POST_URL = "https://fun-now-and-future-510007.web.app/";
+const POST_URL = "https://funcy-web.c.fun.ac.jp/";
 
 function TopicMedia({ item }: { item: NewsAsset }) {
   const { url, contentType } = item.media;
